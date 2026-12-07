@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario que jamas olvidaras ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="snow-bg"></div>
+
+  <header class="hero">
+    <span class="badge">Edición Especial • Diciembre</span>
+    <h1 id="main-title" title="Toca 5 veces para modo editor">24 Días Contigo, Amor de mi vida</h1>
+    <p class="subtitle">Cada día esconde un pequeño detalle pensado para ti. Abre una puerta cada mañana.</p>
+    <div id="admin-banner" class="admin-banner hidden">
+      <span>🛠️ Modo Editor Activo</span>
+      <button id="exit-admin-btn" class="btn-small">Salir</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="calendar-grid" class="calendar-grid">
+      <!-- Las 24 tarjetas se generan dinámicamente -->
+    </div>
+  </main>
+
+  <!-- Modal Vista de Regalo (Para Diana) -->
+  <div id="gift-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeModal('gift-modal')">&times;</button>
+      <div class="modal-day-tag" id="modal-day-tag">Día 1</div>
+      <h2 id="modal-title">Título de la sorpresa</h2>
+      <div id="modal-image-container" class="modal-image-container hidden">
+      <div id="modal-pdf-container" class="modal-pdf-container hidden">
+        <a id="modal-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">Abrir PDF 📄</a></div>
+        <img id="modal-image" src="" alt="Recuerdo" />
+      </div>
+      <p id="modal-message" class="modal-message"></p>
+      <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary hidden">
+        Ver sorpresa extra ✨
+      </a>
+    </div>
+  </div>
+
+  <!-- Modal Bloqueado (Si intenta abrir un día futuro) -->
+  <div id="locked-modal" class="modal hidden">
+    <div class="modal-card locked-card">
+      <button class="close-btn" onclick="closeModal('locked-modal')">&times;</button>
+      <div class="lock-icon">🎁🔒</div>
+      <h2>¡Aún no es momento, Amorcito!</h2>
+      <p id="locked-message">Esta sorpresa se desbloqueará el 15 de diciembre. ¡Ten paciencia!</p>
+      <button class="btn-secondary" onclick="closeModal('locked-modal')">Entendido ❤️</button>
+    </div>
+  </div>
+
+  <!-- Modal Contraseña Admin -->
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-btn" onclick="closeModal('auth-modal')">&times;</button>
+      <h2>Acceso Privado 🔐</h2>
+      <p>Ingresa tu contraseña para editar los regalos:</p>
+      <input type="password" id="admin-pass-input" placeholder="Contraseña..." />
+      <p id="auth-error" class="error-text hidden">Contraseña incorrecta</p>
+      <button id="login-btn" class="btn-primary">Entrar al Editor</button>
+    </div>
+  </div>
+
+  <!-- Modal Editor de Día (Para ti) -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-card edit-card">
+      <button class="close-btn" onclick="closeModal('edit-modal')">&times;</button>
+      <h2>Editar Día <span id="edit-day-num">1</span></h2>
+      
+      <label>Título de la sorpresa:</label>
+      <input type="text" id="edit-titulo" placeholder="Ej. Vale por una cena..." />
+
+      <label>Mensaje o carta:</label>
+      <textarea id="edit-mensaje" rows="4" placeholder="Escribe aquí lo que quieras..."></textarea>
+
+      <label>Subir foto (opcional):</label>
+      <input type="file" id="edit-imagen-file" accept="image/*,application/pdf" />
+      <div id="current-image-preview" class="preview-box hidden">
+        <small>Imagen actual cargada:</small>
+        <img id="edit-img-preview" src="" alt="Vista previa" />
+        <button type="button" id="remove-img-btn" class="btn-danger-small">Quitar foto</button>
+      </div>
+
+      <label>Enlace extra (Spotify, YouTube, Drive, etc. - opcional):</label>
+      <input type="url" id="edit-enlace-url" placeholder="https://open.spotify.com/..." />
+
+      <label>Texto del botón del enlace:</label>
+      <input type="text" id="edit-enlace-texto" placeholder="Escuchar nuestra canción 🎵" />
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="edit-forzado" />
+        <label for="edit-forzado">Desbloquear este día manualmente (ignorar fecha)</label>
+      </div>
+
+      <button id="save-day-btn" class="btn-primary">Guardar Cambios 💾</button>
+      <p id="save-status" class="status-text"></p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
