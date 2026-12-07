@@ -7,23 +7,19 @@ const ADMIN_PASSWORD = 'amor2026';
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Estado global
 let daysData = [];
 let isAdmin = false;
 let currentEditingDay = null;
 let titleTapCount = 0;
 
-// Temas visuales estilo Noelli
 const themes = ['theme-red', 'theme-beige', 'theme-green', 'theme-gold'];
 
-// Inicializar aplicación
 document.addEventListener('DOMContentLoaded', async () => {
   checkUrlAdmin();
   setupSecretTrigger();
   await loadCalendarData();
 });
 
-// Verificar si se entró con ?admin=true
 function checkUrlAdmin() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('admin') === 'true') {
@@ -31,9 +27,9 @@ function checkUrlAdmin() {
   }
 }
 
-// Truco discreto: tocar 5 veces el título "24 Días Contigo, Diana" abre el login
 function setupSecretTrigger() {
   const titleEl = document.getElementById('main-title');
+  if (!titleEl) return;
   titleEl.addEventListener('click', () => {
     if (isAdmin) return;
     titleTapCount++;
@@ -45,7 +41,6 @@ function setupSecretTrigger() {
   });
 }
 
-// Cargar los 24 días desde Supabase
 async function loadCalendarData() {
   const { data, error } = await supabaseClient
     .from('calendario_adviento')
@@ -58,28 +53,26 @@ async function loadCalendarData() {
     return;
   }
 
-  daysData = data;
+  daysData = data || [];
   renderCalendar();
 }
 
-// Verificar si un día está desbloqueado según la fecha real
 function isDayUnlocked(dayItem) {
   if (dayItem.desbloqueo_forzado) return true;
 
   const now = new Date();
-  const month = now.getMonth(); // En JS, Diciembre es 11
+  const month = now.getMonth(); // Diciembre es 11
   const currentDay = now.getDate();
 
-  // Si estamos en diciembre (mes 11) y el día actual es >= al día de la tarjeta
   if (month === 11 && currentDay >= dayItem.dia) {
     return true;
   }
   return false;
 }
 
-// Dibujar las 24 tarjetas
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
+  if (!grid) return;
   grid.innerHTML = '';
 
   const now = new Date();
@@ -110,7 +103,6 @@ function renderCalendar() {
   });
 }
 
-// Manejar clic en una tarjeta
 function handleCardClick(item, unlocked) {
   if (isAdmin) {
     openEditor(item);
@@ -118,13 +110,15 @@ function handleCardClick(item, unlocked) {
   }
 
   if (!unlocked) {
-    document.getElementById('locked-message').textContent =
-      `Esta sorpresa se abrirá el ${item.dia} de diciembre. ¡Un poquito más de paciencia, Amorcito! ❤️`;
+    const lockedMsg = document.getElementById('locked-message');
+    if (lockedMsg) {
+      lockedMsg.textContent =
+        `Esta sorpresa se abrirá el ${item.dia} de diciembre. ¡Un poquito más de paciencia, AMOOOOR! ❤️`;
+    }
     openModal('locked-modal');
     return;
   }
 
-  // Mostrar regalo desbloqueado
   document.getElementById('modal-day-tag').textContent = `Día ${item.dia} de Diciembre`;
   document.getElementById('modal-title').textContent = item.titulo || `Sorpresa #${item.dia}`;
   document.getElementById('modal-message').textContent = item.mensaje || '';
@@ -136,42 +130,38 @@ function handleCardClick(item, unlocked) {
 
   const isPdf = item.imagen_url && item.imagen_url.toLowerCase().includes('.pdf');
 
-  if (item.imagen_url && isPdf) {
-    imgContainer.classList.add('hidden');
-    pdfLink.href = item.imagen_url;
-    pdfContainer.classList.remove('hidden');
-  } else if (item.imagen_url) {
-    pdfContainer.classList.add('hidden');
-    imgEl.src = item.imagen_url;
-    imgContainer.classList.remove('hidden');
-  } else {
-    imgContainer.classList.add('hidden');
-    pdfContainer.classList.add('hidden');
+  if (imgContainer && imgEl) {
+    if (item.imagen_url && !isPdf) {
+      imgEl.src = item.imagen_url;
+      imgContainer.classList.remove('hidden');
+    } else {
+      imgContainer.classList.add('hidden');
+    }
   }
-  if (item.imagen_url) {
-    const isPdfEdit = item.imagen_url.toLowerCase().includes('.pdf');
-    previewImg.style.display = isPdfEdit ? 'none' : 'block';
-    previewImg.src = isPdfEdit ? '' : item.imagen_url;
-    previewBox.classList.remove('hidden');
-  } else {
-    previewBox.classList.add('hidden');
+
+  if (pdfContainer && pdfLink) {
+    if (item.imagen_url && isPdf) {
+      pdfLink.href = item.imagen_url;
+      pdfContainer.classList.remove('hidden');
+    } else {
+      pdfContainer.classList.add('hidden');
+    }
   }
 
   const linkEl = document.getElementById('modal-link');
-  if (item.enlace_url) {
-    linkEl.href = item.enlace_url;
-    linkEl.textContent = item.enlace_texto || 'Ver sorpresa extra ✨';
-    linkEl.classList.remove('hidden');
-  } else {
-    linkEl.classList.add('hidden');
+  if (linkEl) {
+    if (item.enlace_url) {
+      linkEl.href = item.enlace_url;
+      linkEl.textContent = item.enlace_texto || 'Ver sorpresa extra ✨';
+      linkEl.classList.remove('hidden');
+    } else {
+      linkEl.classList.add('hidden');
+    }
   }
 
   openModal('gift-modal');
 }
 
-// ==========================================
-// LÓGICA DEL MODO ADMINISTRADOR (EDITOR)
-// ==========================================
 document.getElementById('login-btn').addEventListener('click', () => {
   const input = document.getElementById('admin-pass-input').value;
   if (input === ADMIN_PASSWORD) {
@@ -198,14 +188,25 @@ function openEditor(item) {
   document.getElementById('edit-mensaje').value = item.mensaje || '';
   document.getElementById('edit-enlace-url').value = item.enlace_url || '';
   document.getElementById('edit-enlace-texto').value = item.enlace_texto || 'Abrir regalo extra ✨';
-  document.getElementById('edit-forzado').checked = item.desbloqueo_forzado || false;
+  document.getElementById('edit-forzado').checked = Boolean(item.desbloqueo_forzado);
   document.getElementById('edit-imagen-file').value = '';
   document.getElementById('save-status').textContent = '';
 
   const previewBox = document.getElementById('current-image-preview');
   const previewImg = document.getElementById('edit-img-preview');
+  const previewPdf = document.getElementById('edit-pdf-preview-link');
+
   if (item.imagen_url) {
-    previewImg.src = item.imagen_url;
+    const isPdfEdit = item.imagen_url.toLowerCase().includes('.pdf');
+    if (isPdfEdit) {
+      previewImg.classList.add('hidden');
+      previewPdf.href = item.imagen_url;
+      previewPdf.classList.remove('hidden');
+    } else {
+      previewPdf.classList.add('hidden');
+      previewImg.src = item.imagen_url;
+      previewImg.classList.remove('hidden');
+    }
     previewBox.classList.remove('hidden');
   } else {
     previewBox.classList.add('hidden');
@@ -226,7 +227,6 @@ document.getElementById('save-day-btn').addEventListener('click', async () => {
   let imageUrl = currentEditingDay.imagen_url;
   const fileInput = document.getElementById('edit-imagen-file');
 
-  // Si seleccionaste una imagen nueva, subirla a Supabase Storage
   if (fileInput.files.length > 0) {
     const file = fileInput.files[0];
     const fileExt = file.name.split('.').pop();
@@ -237,7 +237,7 @@ document.getElementById('save-day-btn').addEventListener('click', async () => {
       .upload(fileName, file);
 
     if (uploadError) {
-      statusEl.textContent = 'Error subiendo la foto ❌';
+      statusEl.textContent = 'Error subiendo el archivo ❌';
       console.error(uploadError);
       return;
     }
@@ -249,7 +249,6 @@ document.getElementById('save-day-btn').addEventListener('click', async () => {
     imageUrl = publicUrlData.publicUrl;
   }
 
-  // Actualizar datos en la tabla de Supabase
   const updates = {
     titulo: document.getElementById('edit-titulo').value,
     mensaje: document.getElementById('edit-mensaje').value,
@@ -275,11 +274,12 @@ document.getElementById('save-day-btn').addEventListener('click', async () => {
   setTimeout(() => closeModal('edit-modal'), 800);
 });
 
-// Utilidades de Modales
 function openModal(id) {
-  document.getElementById(id).classList.remove('hidden');
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('hidden');
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
+  const el = document.getElementById(id);
+  if (el) el.classList.add('hidden');
 }
