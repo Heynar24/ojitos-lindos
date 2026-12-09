@@ -11,12 +11,15 @@ let daysData = [];
 let isAdmin = false;
 let currentEditingDay = null;
 let titleTapCount = 0;
+let giftTapsRemaining = 3;
+let pendingGiftItem = null;
 
 const themes = ['theme-red', 'theme-beige', 'theme-green', 'theme-gold'];
 
 document.addEventListener('DOMContentLoaded', async () => {
   checkUrlAdmin();
   setupSecretTrigger();
+  setupInteractions();
   await loadCalendarData();
 });
 
@@ -64,10 +67,7 @@ function isDayUnlocked(dayItem) {
   const month = now.getMonth(); // Diciembre es 11
   const currentDay = now.getDate();
 
-  if (month === 11 && currentDay >= dayItem.dia) {
-    return true;
-  }
-  return false;
+  return month === 11 && currentDay >= dayItem.dia;
 }
 
 function renderCalendar() {
@@ -103,6 +103,16 @@ function renderCalendar() {
   });
 }
 
+function launchConfetti() {
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 85,
+      spread: 75,
+      origin: { y: 0.6 }
+    });
+  }
+}
+
 function handleCardClick(item, unlocked) {
   if (isAdmin) {
     openEditor(item);
@@ -113,11 +123,48 @@ function handleCardClick(item, unlocked) {
     const lockedMsg = document.getElementById('locked-message');
     if (lockedMsg) {
       lockedMsg.textContent =
-        `Esta sorpresa se abrirá el ${item.dia} de diciembre. ¡Un poquito más de paciencia, AMOOOOR! ❤️`;
+        `Esta sorpresa se abrirá el ${item.dia} de diciembre. ¡Un poquito más de paciencia, AMOOOOOR! ❤️`;
     }
     openModal('locked-modal');
     return;
   }
+
+  pendingGiftItem = item;
+  const mode = item.interaccion || 'normal';
+
+  const giftBoxStage = document.getElementById('gift-box-stage');
+  const scratchStage = document.getElementById('scratch-stage');
+  const contentStage = document.getElementById('gift-content-stage');
+
+  giftBoxStage.classList.add('hidden');
+  scratchStage.classList.add('hidden');
+  contentStage.classList.add('hidden');
+
+  if (mode === 'regalo') {
+    giftTapsRemaining = 3;
+    document.getElementById('giftbox-day-tag').textContent = `Día ${item.dia} de Diciembre`;
+    document.getElementById('gift-taps-left').textContent = `${giftTapsRemaining} toques más`;
+    giftBoxStage.classList.remove('hidden');
+    openModal('gift-modal');
+    return;
+  }
+
+  if (mode === 'raspadita') {
+    document.getElementById('scratch-day-tag').textContent = `Día ${item.dia} de Diciembre`;
+    document.getElementById('scratch-preview-title').textContent = item.titulo || `Sorpresa #${item.dia}`;
+    scratchStage.classList.remove('hidden');
+    openModal('gift-modal');
+    initScratchCanvas();
+    return;
+  }
+
+  revealGiftContent(item);
+}
+
+function revealGiftContent(item) {
+  document.getElementById('gift-box-stage').classList.add('hidden');
+  document.getElementById('scratch-stage').classList.add('hidden');
+  document.getElementById('gift-content-stage').classList.remove('hidden');
 
   document.getElementById('modal-day-tag').textContent = `Día ${item.dia} de Diciembre`;
   document.getElementById('modal-title').textContent = item.titulo || `Sorpresa #${item.dia}`;
@@ -125,27 +172,31 @@ function handleCardClick(item, unlocked) {
 
   const imgContainer = document.getElementById('modal-image-container');
   const imgEl = document.getElementById('modal-image');
+  const videoContainer = document.getElementById('modal-video-container');
+  const videoEl = document.getElementById('modal-video');
   const pdfContainer = document.getElementById('modal-pdf-container');
   const pdfLink = document.getElementById('modal-pdf-link');
 
-  const isPdf = item.imagen_url && item.imagen_url.toLowerCase().includes('.pdf');
+  const url = item.imagen_url || '';
+  const lower = url.toLowerCase();
+  const isPdf = lower.includes('.pdf');
+  const isVideo = lower.includes('.mp4') || lower.includes('.webm') || lower.includes('.mov');
 
-  if (imgContainer && imgEl) {
-    if (item.imagen_url && !isPdf) {
-      imgEl.src = item.imagen_url;
-      imgContainer.classList.remove('hidden');
-    } else {
-      imgContainer.classList.add('hidden');
-    }
-  }
+  imgContainer.classList.add('hidden');
+  videoContainer.classList.add('hidden');
+  pdfContainer.classList.add('hidden');
+  videoEl.pause();
+  videoEl.src = '';
 
-  if (pdfContainer && pdfLink) {
-    if (item.imagen_url && isPdf) {
-      pdfLink.href = item.imagen_url;
-      pdfContainer.classList.remove('hidden');
-    } else {
-      pdfContainer.classList.add('hidden');
-    }
+  if (url && isPdf) {
+    pdfLink.href = url;
+    pdfContainer.classList.remove('hidden');
+  } else if (url && isVideo) {
+    videoEl.src = url;
+    videoContainer.classList.remove('hidden');
+  } else if (url) {
+    imgEl.src = url;
+    imgContainer.classList.remove('hidden');
   }
 
   const linkEl = document.getElementById('modal-link');
@@ -160,6 +211,85 @@ function handleCardClick(item, unlocked) {
   }
 
   openModal('gift-modal');
+  launchConfetti();
+}
+
+function setupInteractions() {
+  const tapBtn = document.getElementById('tap-gift-btn');
+  if (tapBtn) {
+    tapBtn.addEventListener('click', () => {
+      giftTapsRemaining--;
+      if (giftTapsRemaining > 0) {
+        document.getElementById('gift-taps-left').textContent =
+          `${giftTapsRemaining} ${giftTapsRemaining === 1 ? 'toque más' : 'toques más'}`;
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 20, spread: 45, origin: { y: 0.6 } });
+        }
+      } else if (pendingGiftItem) {
+        revealGiftContent(pendingGiftItem);
+      }
+    });
+  }
+
+  const revealBtn = document.getElementById('reveal-scratch-btn');
+  if (revealBtn) {
+    revealBtn.addEventListener('click', () => {
+      if (pendingGiftItem) revealGiftContent(pendingGiftItem);
+    });
+  }
+}
+
+function initScratchCanvas() {
+  const canvas = document.getElementById('scratch-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#d99b43';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#fffdf9';
+  ctx.font = 'bold 18px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✨ Raspa aquí para ver tu sorpresa ✨', canvas.width / 2, canvas.height / 2 + 6);
+
+  let drawing = false;
+  let scratchedPixels = 0;
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function scratchAt(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 26, 0, Math.PI * 2);
+    ctx.fill();
+    scratchedPixels++;
+
+    if (scratchedPixels > 45 && pendingGiftItem) {
+      drawing = false;
+      setTimeout(() => revealGiftContent(pendingGiftItem), 350);
+    }
+  }
+
+  canvas.onmousedown = () => { drawing = true; };
+  canvas.onmousemove = scratchAt;
+  window.addEventListener('mouseup', () => { drawing = false; });
+
+  canvas.ontouchstart = (e) => { drawing = true; scratchAt(e); };
+  canvas.ontouchmove = scratchAt;
+  canvas.ontouchend = () => { drawing = false; };
 }
 
 document.getElementById('login-btn').addEventListener('click', () => {
@@ -184,6 +314,7 @@ document.getElementById('exit-admin-btn').addEventListener('click', () => {
 function openEditor(item) {
   currentEditingDay = { ...item };
   document.getElementById('edit-day-num').textContent = item.dia;
+  document.getElementById('edit-interaccion').value = item.interaccion || 'normal';
   document.getElementById('edit-titulo').value = item.titulo || '';
   document.getElementById('edit-mensaje').value = item.mensaje || '';
   document.getElementById('edit-enlace-url').value = item.enlace_url || '';
@@ -194,16 +325,23 @@ function openEditor(item) {
 
   const previewBox = document.getElementById('current-image-preview');
   const previewImg = document.getElementById('edit-img-preview');
+  const previewVideo = document.getElementById('edit-video-preview');
   const previewPdf = document.getElementById('edit-pdf-preview-link');
 
+  previewImg.classList.add('hidden');
+  previewVideo.classList.add('hidden');
+  previewPdf.classList.add('hidden');
+  previewVideo.pause();
+
   if (item.imagen_url) {
-    const isPdfEdit = item.imagen_url.toLowerCase().includes('.pdf');
-    if (isPdfEdit) {
-      previewImg.classList.add('hidden');
+    const lower = item.imagen_url.toLowerCase();
+    if (lower.includes('.pdf')) {
       previewPdf.href = item.imagen_url;
       previewPdf.classList.remove('hidden');
+    } else if (lower.includes('.mp4') || lower.includes('.webm') || lower.includes('.mov')) {
+      previewVideo.src = item.imagen_url;
+      previewVideo.classList.remove('hidden');
     } else {
-      previewPdf.classList.add('hidden');
       previewImg.src = item.imagen_url;
       previewImg.classList.remove('hidden');
     }
@@ -258,6 +396,11 @@ document.getElementById('save-day-btn').addEventListener('click', async () => {
     desbloqueo_forzado: document.getElementById('edit-forzado').checked
   };
 
+  const interaccionVal = document.getElementById('edit-interaccion').value;
+  if ('interaccion' in currentEditingDay || interaccionVal !== 'normal') {
+    updates.interaccion = interaccionVal;
+  }
+
   const { error } = await supabaseClient
     .from('calendario_adviento')
     .update(updates)
@@ -282,4 +425,9 @@ function openModal(id) {
 function closeModal(id) {
   const el = document.getElementById(id);
   if (el) el.classList.add('hidden');
+  const videoEl = document.getElementById('modal-video');
+  if (videoEl) {
+    videoEl.pause();
+    videoEl.currentTime = 0;
+  }
 }

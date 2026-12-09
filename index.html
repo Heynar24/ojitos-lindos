@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PARA TI HERMOSA ✨</title>
+  <title>24 Días Contigo, Amorcito ✨</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body>
-  <div class="snow-bg"></div>
-
   <header class="hero">
     <span class="badge">Edición Especial • Diciembre</span>
-    <h1 id="main-title" title="Toca 5 veces para modo editor">24 Días Contigo, Amorcito</h1>
+    <h1 id="main-title" title="Toca 5 veces para modo editor">24 Días Contigo, Amorcito 💖</h1>
     <p class="subtitle">Cada día esconde un pequeño detalle pensado para ti. Abre una puerta cada mañana.</p>
     <div id="admin-banner" class="admin-banner hidden">
       <span>🛠️ Modo Editor Activo</span>
@@ -24,39 +23,73 @@
   </header>
 
   <main class="container">
-    <div id="calendar-grid" class="calendar-grid">
-      <!-- Las 24 tarjetas se generan dinámicamente -->
-    </div>
+    <div id="calendar-grid" class="calendar-grid"></div>
   </main>
 
-  <!-- Modal Vista de Regalo (Para Diana) -->
+  <!-- Modal Vista de Regalo (Para amor) -->
   <div id="gift-modal" class="modal hidden">
     <div class="modal-card">
       <button class="close-btn" onclick="closeModal('gift-modal')">&times;</button>
-      <div class="modal-day-tag" id="modal-day-tag">Día 1</div>
-      <h2 id="modal-title">Título de la sorpresa</h2>
-      <div id="modal-image-container" class="modal-image-container hidden">
-        <img id="modal-image" src="" alt="Recuerdo" />
+
+      <!-- Interacción: Modo Regalo -->
+      <div id="gift-box-stage" class="interaction-stage hidden">
+        <div class="modal-day-tag" id="giftbox-day-tag">Día 1</div>
+        <h2>¡Tienes un regalo envuelto!</h2>
+        <p class="small-hint">Toca la caja para ir desatando el listón...</p>
+        <button type="button" id="tap-gift-btn" class="gift-box-btn" aria-label="Abrir regalo">🎁</button>
+        <p id="gift-taps-left" class="tap-counter">3 toques más</p>
       </div>
-      <div id="modal-pdf-container" class="modal-image-container hidden">
-        <a id="modal-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">
-          📄 Abrir archivo PDF
+
+      <!-- Interacción: Modo Raspadita -->
+      <div id="scratch-stage" class="interaction-stage hidden">
+        <div class="modal-day-tag" id="scratch-day-tag">Día 1</div>
+        <h2>¡Raspa para descubrir!</h2>
+        <p class="small-hint">Pasa el dedo o el cursor sobre la zona dorada</p>
+        <div class="scratch-wrapper">
+          <div class="scratch-underlay">
+            <h3 id="scratch-preview-title">Sorpresa escondida ✨</h3>
+            <p>¡Ya casi lo ves!</p>
+          </div>
+          <canvas id="scratch-canvas" width="360" height="190"></canvas>
+        </div>
+        <button type="button" id="reveal-scratch-btn" class="btn-secondary">Revelar todo ahora ✨</button>
+      </div>
+
+      <!-- Contenido real del regalo -->
+      <div id="gift-content-stage">
+        <div class="modal-day-tag" id="modal-day-tag">Día 1</div>
+        <h2 id="modal-title">Título de la sorpresa</h2>
+
+        <div id="modal-image-container" class="modal-media-container hidden">
+          <img id="modal-image" src="" alt="Recuerdo" />
+        </div>
+
+        <div id="modal-video-container" class="modal-media-container hidden">
+          <video id="modal-video" controls playsinline></video>
+        </div>
+
+        <div id="modal-pdf-container" class="modal-media-container hidden">
+          <a id="modal-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">
+            📄 Abrir archivo PDF
+          </a>
+        </div>
+
+        <p id="modal-message" class="modal-message"></p>
+
+        <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary hidden">
+          Ver sorpresa extra ✨
         </a>
       </div>
-      <p id="modal-message" class="modal-message"></p>
-      <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary hidden">
-        Ver sorpresa extra ✨
-      </a>
     </div>
   </div>
 
-  <!-- Modal Bloqueado (Si intenta abrir un día futuro) -->
+  <!-- Modal Bloqueado -->
   <div id="locked-modal" class="modal hidden">
     <div class="modal-card locked-card">
       <button class="close-btn" onclick="closeModal('locked-modal')">&times;</button>
       <div class="lock-icon">🎁🔒</div>
       <h2>¡Aún no es momento, Amorcito!</h2>
-      <p id="locked-message">Esta sorpresa se desbloqueará en diciembre. ¡Ten paciencia!</p>
+      <p id="locked-message">Esta sorpresa se abrirá en diciembre. ¡Ten paciencia!</p>
       <button class="btn-secondary" onclick="closeModal('locked-modal')">Entendido ❤️</button>
     </div>
   </div>
@@ -73,11 +106,18 @@
     </div>
   </div>
 
-  <!-- Modal Editor de Día (Para ti) -->
+  <!-- Modal Editor de Día -->
   <div id="edit-modal" class="modal hidden">
     <div class="modal-card edit-card">
       <button class="close-btn" onclick="closeModal('edit-modal')">&times;</button>
       <h2>Editar Día <span id="edit-day-num">1</span></h2>
+
+      <label>Estilo al abrir (interacción):</label>
+      <select id="edit-interaccion">
+        <option value="normal">✨ Apertura directa con confeti</option>
+        <option value="regalo">🎁 Caja de regalo (tocar para abrir)</option>
+        <option value="raspadita">🪙 Raspadita (raspar para revelar)</option>
+      </select>
 
       <label>Título de la sorpresa:</label>
       <input type="text" id="edit-titulo" placeholder="Ej. Vale por una cena..." />
@@ -85,11 +125,13 @@
       <label>Mensaje o carta:</label>
       <textarea id="edit-mensaje" rows="4" placeholder="Escribe aquí lo que quieras..."></textarea>
 
-      <label>Subir foto o PDF (opcional):</label>
-      <input type="file" id="edit-imagen-file" accept="image/*,application/pdf" />
+      <label>Subir foto, video (MP4/WEBM) o PDF (opcional):</label>
+      <input type="file" id="edit-imagen-file" accept="image/*,video/*,application/pdf" />
+
       <div id="current-image-preview" class="preview-box hidden">
-        <small id="preview-label">Archivo actual cargado:</small>
-        <img id="edit-img-preview" src="" alt="Vista previa" />
+        <small>Archivo actual cargado:</small>
+        <img id="edit-img-preview" class="hidden" src="" alt="Vista previa" />
+        <video id="edit-video-preview" class="hidden" controls playsinline></video>
         <a id="edit-pdf-preview-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary hidden">Ver PDF actual</a>
         <br />
         <button type="button" id="remove-img-btn" class="btn-danger-small">Quitar archivo</button>

@@ -6,7 +6,6 @@
   --card-beige: #f2e6d8;
   --text-dark: #2c221e;
   --text-muted: #6e5d56;
-  --accent: #c84b31;
 }
 
 * {
@@ -113,7 +112,6 @@ body {
   box-shadow: 0 14px 28px rgba(44, 34, 30, 0.14);
 }
 
-/* Paleta estilo Noelli */
 .theme-red { background: linear-gradient(145deg, #c64343, #a62e2e); color: #fff; }
 .theme-green { background: linear-gradient(145deg, #356959, #244a3e); color: #fff; }
 .theme-gold { background: linear-gradient(145deg, #e0a44c, #c9882c); color: #fff; }
@@ -144,11 +142,10 @@ body {
   box-shadow: 0 0 0 4px var(--card-gold), 0 12px 24px rgba(217, 155, 67, 0.35);
 }
 
-/* Modales */
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(30, 22, 18, 0.6);
+  background: rgba(30, 22, 18, 0.65);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -169,7 +166,7 @@ body {
   width: 100%;
   padding: 2rem;
   position: relative;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
   max-height: 90vh;
   overflow-y: auto;
   text-align: center;
@@ -191,6 +188,7 @@ body {
   font-size: 1.3rem;
   cursor: pointer;
   color: var(--text-dark);
+  z-index: 5;
 }
 
 .modal-day-tag {
@@ -207,22 +205,86 @@ body {
 .modal-card h2 {
   font-family: 'Fraunces', serif;
   font-size: 1.7rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
   color: var(--text-dark);
 }
 
-.modal-image-container {
+.small-hint {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  margin-bottom: 1rem;
+}
+
+/* Interacción: Caja de regalo */
+.gift-box-btn {
+  font-size: 5.5rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin: 0.5rem auto;
+  display: block;
+  transition: transform 0.15s ease;
+  animation: wiggle 1.8s infinite ease-in-out;
+}
+
+.gift-box-btn:active {
+  transform: scale(0.88) rotate(-8deg);
+}
+
+.tap-counter {
+  font-weight: 700;
+  color: var(--card-red);
+  margin-top: 0.5rem;
+}
+
+/* Interacción: Raspadita */
+.scratch-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 190px;
+  margin: 0.5rem auto 1rem;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid #e6d3bd;
+}
+
+.scratch-underlay {
+  position: absolute;
+  inset: 0;
+  background: #fdf3e7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  color: var(--text-dark);
+}
+
+#scratch-canvas {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.modal-media-container {
   margin: 1rem 0;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
 
-.modal-image-container img {
+.modal-media-container img,
+.modal-media-container video {
   width: 100%;
-  max-height: 320px;
+  max-height: 340px;
   object-fit: cover;
   display: block;
+  background: #14100e;
 }
 
 .modal-message {
@@ -238,7 +300,6 @@ body {
   margin-bottom: 0.75rem;
 }
 
-/* Formularios y botones */
 label {
   display: block;
   font-weight: 600;
@@ -250,6 +311,7 @@ label {
 input[type="text"],
 input[type="password"],
 input[type="url"],
+select,
 textarea {
   width: 100%;
   padding: 0.75rem 0.9rem;
@@ -260,7 +322,7 @@ textarea {
   background: #fff;
 }
 
-input:focus, textarea:focus {
+input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--card-green);
 }
@@ -299,17 +361,19 @@ input:focus, textarea:focus {
 }
 
 .btn-secondary {
+  display: inline-block;
   background: #efe3d6;
   color: var(--text-dark);
+  text-decoration: none;
   border: none;
-  padding: 0.75rem 1.5rem;
+  padding: 0.7rem 1.35rem;
   border-radius: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btn-small {
-  background: rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.2);
   border: none;
   color: #fff;
   padding: 0.3rem 0.7rem;
@@ -325,7 +389,7 @@ input:focus, textarea:focus {
   padding: 0.35rem 0.7rem;
   border-radius: 8px;
   font-size: 0.8rem;
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
   cursor: pointer;
 }
 
@@ -336,9 +400,10 @@ input:focus, textarea:focus {
   border-radius: 12px;
 }
 
-.preview-box img {
+.preview-box img,
+.preview-box video {
   width: 100%;
-  max-height: 150px;
+  max-height: 160px;
   object-fit: cover;
   border-radius: 8px;
   margin-top: 0.4rem;
@@ -360,4 +425,12 @@ input:focus, textarea:focus {
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(-6deg); }
+  20% { transform: rotate(6deg); }
+  30% { transform: rotate(-4deg); }
+  40% { transform: rotate(0deg); }
 }
